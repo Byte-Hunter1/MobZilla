@@ -1,0 +1,55 @@
+name: WOCS Label Check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  check-wocs-labels:
+    name: Verify WOCS & Level Labels
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate PR labels
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const labels = context.payload.pull_request.labels.map((l) => l.name);
+
+            if (labels.includes("non-wocs")) {
+              core.info("PR is marked 'non-wocs'; skipping WOCS label check.");
+              return;
+            }
+
+            const hasWocs = labels.includes("wocs");
+            const levelLabels = ["level 1", "level 2", "level 3"];
+            const matchedLevels = levelLabels.filter((lvl) => labels.includes(lvl));
+
+            const errors = [];
+
+            if (!hasWocs) {
+              errors.push(
+                "Missing required 'wocs' label (add 'non-wocs' if this is an internal/non-WOCS PR)."
+              );
+            }
+
+            if (matchedLevels.length === 0) {
+              errors.push(
+                "Missing required difficulty label: add exactly one of 'level 1', 'level 2', or 'level 3'."
+              );
+            } else if (matchedLevels.length > 1) {
+              errors.push(
+                `Multiple level labels found (${matchedLevels.join(", ")}). Keep exactly one of 'level 1', 'level 2', or 'level 3'.`
+              );
+            }
+
+            if (errors.length > 0) {
+              core.setFailed(
+                `WOCS leaderboard requires 'wocs' and exactly one level label BEFORE merging:\n- ${errors.join("\n- ")}`
+              );
+              return;
+            }
+
+            core.info(`WOCS labels valid: wocs + ${matchedLevels[0]}`);
