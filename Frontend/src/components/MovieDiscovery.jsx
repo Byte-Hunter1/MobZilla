@@ -139,7 +139,7 @@ export default function MovieDiscovery({ onSave, saved = [], onAnalyzeMovie }) {
                     </>
                   )}
                   <dt>Stream on</dt>
-                  <dd>{randomPick.streaming && randomPick.streaming.length ? randomPick.streaming.join(", ") : "Not provided by OMDb"}</dd>
+                  <dd>{randomPick.streaming && randomPick.streaming.length ? randomPick.streaming.join(", ") : "Not provided by TMDB"}</dd>
                 </dl>
 
                 {randomPick.sceneDetective && (
@@ -171,7 +171,7 @@ export default function MovieDiscovery({ onSave, saved = [], onAnalyzeMovie }) {
       ) : (
         <div className="discovery-carousel-container">
           {error && <p className="err">{error}</p>}
-          {!error && currentList.length === 0 && <p className="sub">Loading titles from OMDb…</p>}
+          {!error && currentList.length === 0 && <p className="sub">Loading titles from TMDB…</p>}
           <div className="discovery-nav-arrows">
             <button className="carousel-btn" onClick={() => scroll("left")} aria-label="Scroll left">‹</button>
             <button className="carousel-btn" onClick={() => scroll("right")} aria-label="Scroll right">›</button>

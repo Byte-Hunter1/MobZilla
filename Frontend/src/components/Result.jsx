@@ -35,7 +35,7 @@ function Card({ m, extra }) {
           <dt>Type</dt><dd>{m.mediaType === "tv" ? "Series" : "Movie"}</dd>
           <dt>Rating</dt><dd>⭐ {m.rating} / 10</dd>
           {m.cast && m.cast.length > 0 && <><dt>Cast</dt><dd>{m.cast.join(", ")}</dd></>}
-          <dt>Watch on</dt><dd>{m.streaming && m.streaming.length ? m.streaming.join(", ") : "Not provided by OMDb"}</dd>
+          <dt>Watch on</dt><dd>{m.streaming && m.streaming.length ? m.streaming.join(", ") : "Not provided by TMDB"}</dd>
         </dl>
       </div>
     </>

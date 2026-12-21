@@ -151,8 +151,8 @@ function buildResult(
       match: null,
       confidence: 0,
       reasoning: analysis.scene.description
-        ? `${analysis.scene.description} None of the suggested titles could be verified with OMDb.`
-        : "No suggested title could be verified with OMDb.",
+        ? `${analysis.scene.description} None of the suggested titles could be verified with TMDB.`
+        : "No suggested title could be verified with TMDB.",
       alternatives: [],
       sourceType,
       sourceUrl,
@@ -364,7 +364,7 @@ async function processUrl(job: JobRecord) {
     }
     throw error;
   }
-  await setJobProgress(job.id, "verifying", 75, "Verifying cast & scene forensics with OMDb");
+  await setJobProgress(job.id, "verifying", 75, "Verifying cast & scene forensics with TMDB");
   const ranked = await verifyCandidates(analysis, { inputLabel: inspected.url });
   const similar = await verifySimilar(analysis, ranked.map((item) => item.movie.imdbId));
   const result = buildResult(ranked, analysis, similar, "link", inspected.url);
@@ -412,7 +412,7 @@ async function processFile(job: JobRecord) {
     const clipPrompt = buildClipPrompt(job.inputLabel);
 
     const analysis = await analyzeFrames(clipPrompt, extracted.frames);
-    await setJobProgress(job.id, "verifying", 80, "Verifying cast & scene forensics with OMDb");
+    await setJobProgress(job.id, "verifying", 80, "Verifying cast & scene forensics with TMDB");
     const ranked = await verifyCandidates(analysis, { inputLabel: job.inputLabel });
     const similar = await verifySimilar(analysis, ranked.map((item) => item.movie.imdbId));
     const result = buildResult(

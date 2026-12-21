@@ -173,8 +173,8 @@ All authenticated endpoints require an `Authorization: Bearer <token>` HTTP head
 | `GET` | `/movies/discovery` | Returns curated lists: `trending`, `popular_series`, `hidden_gems` |
 | `GET` | `/movies/discovery/random` | Returns a single random title from the curated catalog |
 | `GET` | `/movies/posters` | Returns poster metadata for the 3D tunnel display |
-| `GET` | `/movies/:imdbId` | Returns comprehensive movie details from OMDb |
-| `GET` | `/movies/:imdbId/recommendations` | Returns 8 AI-curated and OMDb-verified recommendation titles |
+| `GET` | `/movies/:imdbId` | Returns comprehensive movie details from TMDB |
+| `GET` | `/movies/:imdbId/recommendations` | Returns 8 AI-curated and TMDB-verified recommendation titles |
 | `GET` | `/movies/share/:token` | Resolves a public share token to view shared results |
 | `GET` | `/movies/poster-proxy?url=...` | Proxies and caches external movie posters to avoid mixed-content issues |
 

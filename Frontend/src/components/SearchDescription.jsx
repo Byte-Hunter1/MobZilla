@@ -161,7 +161,7 @@ export default function SearchDescription({ onSave, saved, onSelectMovie, onSear
                   <dd>
                     {result.match.streaming && result.match.streaming.length > 0
                       ? result.match.streaming.join(", ")
-                      : "Not provided by OMDb"}
+                      : "Not provided by TMDB"}
                   </dd>
                 </dl>
 

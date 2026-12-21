@@ -33,7 +33,7 @@ MobZilla is an AI-powered cinematic scene identification platform that identifie
              |                                      |
              |  1. FFmpeg Frame Extraction          |
              |  2. Gemini Multimodal Analysis       |
-             |  3. OMDb Forensic Verification       |
+             |  3. TMDB Forensic Verification       |
              |  4. Weighted Confidence Ranking      |
              +--------------------------------------+
 ```
@@ -70,7 +70,7 @@ MobZilla is an AI-powered cinematic scene identification platform that identifie
   1. `Queued` (5%): Job validated and enqueued.
   2. `Extracting` (20%): Probing video metadata and extracting representative keyframes via FFmpeg.
   3. `Analyzing` (55%): Gemini multimodal vision extracts visual clues, dialogue, cast faces, and text watermarks.
-  4. `Verifying` (80%): Forensic verification of candidates against OMDb.
+  4. `Verifying` (80%): Forensic verification of candidates against TMDB.
   5. `Completed` (100%): Weighted scoring, ranking, similar recommendations generation, and caching.
 
 ---
@@ -83,7 +83,7 @@ The ranking engine (`ranking.service.ts`) computes a weighted confidence score (
    - Detects channel logos, subtitle strings, and movie title watermarks in frames.
    - Boosts exact title matches and penalizes conflicting title overlays.
 2. **Actor & Cast Cross-Validation (+20 per actor / -35 penalty)**:
-   - Matches faces recognized by Gemini against official OMDb cast listings.
+   - Matches faces recognized by Gemini against official TMDB cast listings.
    - Severely penalizes candidates whose official cast contradicts detected actors.
 3. **Year and Media Type Consistency**:
    - Compares release year and media type (`movie` vs `series`).
@@ -103,7 +103,7 @@ Client Request
       ├──> 2. PostgreSQL Lookup Cache (`LookupCache` table)
       │         └── File SHA-256 hash or YouTube video ID match
       │
-      └──> 3. Execution Pipeline (Gemini + FFmpeg + OMDb)
+      └──> 3. Execution Pipeline (Gemini + FFmpeg + TMDB)
                 └── Stores results back to Redis & PostgreSQL
 ```
 

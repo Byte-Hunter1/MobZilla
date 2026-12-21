@@ -2,7 +2,7 @@
   "name": "mobzilla",
   "version": "0.1.0",
   "private": true,
-  "description": "AI-powered movie scene detective using Gemini and OMDb",
+  "description": "AI-powered movie scene detective using Gemini and TMDB",
   "scripts": {
     "install:all": "npm --prefix Backend install && npm --prefix Frontend install",
     "docker:up": "docker compose up -d",

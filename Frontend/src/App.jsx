@@ -25,7 +25,7 @@ import {
 const FEATURES = [
   ["Scene Detective", "Analyzes sampled frames, visible clues, characters, and the setting."],
   ["AI Scene Search", "Forgot the movie name? Describe what happened in plain words and track it down."],
-  ["Similar Recommendations", "Related titles are suggested, then checked against OMDb before they are shown."],
+  ["Similar Recommendations", "Related titles are suggested, then checked against TMDB before they are shown."],
   ["YouTube Support", "Paste a public YouTube or Shorts link. Instagram Reels need to be uploaded as a file."],
   ["Personal Watchlist", "Sign in to keep Want to Watch and Watched lists."],
   ["Share Results", "Share a result link, or post it to X, WhatsApp, Telegram, and Reddit."]
@@ -68,7 +68,7 @@ export default function App() {
     const load = shareId.startsWith("tt") ? getMovie(shareId).then((movie) => ({
       match: movie,
       confidence: null,
-      reasoning: "Opened from a shared movie link. Details come from OMDb.",
+      reasoning: "Opened from a shared movie link. Details come from TMDB.",
       alternatives: [],
       sourceType: "link"
     })) : getShare(shareId).then((payload) => payload.result);
@@ -138,7 +138,7 @@ export default function App() {
     setActiveResult({
       match: { ...details, recommendations: recs.recommendations || [] },
       confidence: null,
-      reasoning: "Catalog details verified with OMDb.",
+      reasoning: "Catalog details verified with TMDB.",
       alternatives: [],
       sourceType: "description"
     });
@@ -176,7 +176,7 @@ export default function App() {
       <section className="pad" id="try">
         <h2>Drop a clip. Get the title.</h2>
         <p className="sub">
-          Upload a short MP4, MOV, or WEBM clip, or paste a public YouTube link. Mobzilla samples a few frames, asks Gemini, then checks the titles with OMDb.
+          Upload a short MP4, MOV, or WEBM clip, or paste a public YouTube link. Mobzilla samples a few frames, asks Gemini, then checks the titles with TMDB.
         </p>
         {notice && <p className="err">{notice}</p>}
         {user && <p className="sub nav-user">Signed in as {user.email}</p>}

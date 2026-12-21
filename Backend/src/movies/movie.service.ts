@@ -29,7 +29,7 @@ export async function getMovie(imdbId: string): Promise<MovieView> {
   }
 
   const movie = await fetchByImdbId(imdbId);
-  if (!movie) throw new AppError(404, "OMDb has no record for that IMDb id", "NOT_FOUND");
+  if (!movie) throw new AppError(404, "TMDB has no record for that IMDb id", "NOT_FOUND");
   await prisma.movieCache.upsert({
     where: { imdbId },
     create: { imdbId, payload: movie },
