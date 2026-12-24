@@ -2,11 +2,15 @@ import fs from "fs/promises";
 import { env } from "../config/env";
 import { AppError } from "../lib/errors";
 import { GeminiIdentification, geminiIdentificationSchema } from "./schemas";
+import { hasSceneWindow, SceneWindow } from "../video/sceneWindow";
 
 type Part =
   | { text: string }
   | { inline_data: { mime_type: string; data: string } }
-  | { file_data: { file_uri: string } };
+  | {
+      file_data: { file_uri: string; mime_type?: string };
+      video_metadata?: { start_offset: string; end_offset: string };
+    };
 
 const responseSchema = {
   type: "OBJECT",
@@ -280,13 +284,21 @@ async function fetchYouTubeFrames(videoId: string): Promise<Part[]> {
   return parts;
 }
 
-export async function analyzeYouTube(prompt: string, videoUrl: string, videoId?: string) {
+export async function analyzeYouTube(
+  prompt: string,
+  videoUrl: string,
+  videoId?: string,
+  window?: SceneWindow
+) {
   const meta = await fetchYouTubeMetadata(videoUrl);
-  const frameParts = videoId ? await fetchYouTubeFrames(videoId) : [];
+  const frameParts = !hasSceneWindow(window) && videoId ? await fetchYouTubeFrames(videoId) : [];
 
   const contextNotes = [
     prompt,
     `Source: YouTube Short / Video Clip (${videoUrl})`,
+    hasSceneWindow(window)
+      ? `Analyze only the scene window from ${window.startTime ?? 0} to ${window.endTime ?? 0} seconds. Ignore everything outside that window.`
+      : "",
     meta?.title ? `YouTube Clip Title: "${meta.title}"${meta.author ? ` (Channel: ${meta.author})` : ""}` : "",
     meta?.description ? `YouTube Description / Metadata: "${meta.description}"` : "",
     `CRITICAL INSTRUCTIONS FOR YOUTUBE SHORTS & CLIPS:`,
@@ -295,6 +307,19 @@ export async function analyzeYouTube(prompt: string, videoUrl: string, videoId?:
     `- Base your identification strictly on visible actor faces, costumes, hairstyles, cinematography, and dialogue clues in the provided visual frames.`,
     `- Identify the real, officially released feature film, TV series, or miniseries that this scene is excerpted from.`
   ].filter(Boolean).join("\n\n");
+
+  if (hasSceneWindow(window)) {
+    return analyzeWithGemini([
+      {
+        file_data: { file_uri: videoUrl },
+        video_metadata: {
+          start_offset: `${window.startTime ?? 0}s`,
+          end_offset: `${window.endTime ?? (window.startTime ?? 0) + env.MAX_DURATION_SECONDS}s`
+        }
+      },
+      { text: contextNotes }
+    ]);
+  }
 
   if (frameParts.length > 0) {
     return analyzeWithGemini([...frameParts, { text: contextNotes }]);

@@ -75,6 +75,7 @@ All authenticated endpoints require an `Authorization: Bearer <token>` HTTP head
 - **Path**: `POST /identify/upload`
 - **Content-Type**: `multipart/form-data`
 - **Form Field**: `file` (MP4, MOV, WEBM, max 50 MB, <= 180s)
+- **Optional form fields**: `startTime`, `endTime` in seconds. When set, frames are sampled only from that scene window. The window must be no longer than the existing maximum clip duration (180 seconds by default) and `endTime` must be after `startTime`.
 - **Response** `(202 Accepted)`:
   ```json
   {
@@ -85,10 +86,13 @@ All authenticated endpoints require an `Authorization: Bearer <token>` HTTP head
 ### 2.2 Submit Video URL
 - **Path**: `POST /identify/url`
 - **Rate Limit**: 10 requests / hour
+- **Optional fields**: `startTime`, `endTime` in seconds. When set, only that scene window is analyzed. The window must be no longer than the existing maximum clip duration (180 seconds by default) and `endTime` must be after `startTime`.
 - **Body**:
   ```json
   {
-    "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    "startTime": 40,
+    "endTime": 55
   }
   ```
 - **Response** `(202 Accepted)`:

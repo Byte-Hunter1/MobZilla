@@ -9,7 +9,7 @@
     "worker": "tsx src/workers/identify.worker.ts",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
-    "check": "tsx scripts/check-ranking.ts",
+    "check": "tsx scripts/check-ranking.ts && tsx scripts/check-scene-window.ts",
     "smoke": "tsx scripts/smoke.ts"
   },
   "dependencies": {
