@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import fs from "fs/promises";
 import { analyzeFrames, analyzeText, analyzeYouTube } from "../ai/gemini.client";
+import { env } from "../config/env";
 import { DESCRIPTION_PROMPT, IDENTIFICATION_PROMPT, recommendationPrompt } from "../ai/prompts";
 import { GeminiIdentification } from "../ai/schemas";
 import { AppError, PermanentError } from "../lib/errors";
@@ -10,6 +11,7 @@ import { findByTitle } from "../movies/tmdb.client";
 import { getMovie } from "../movies/movie.service";
 import { MovieView } from "../movies/types";
 import { extractFrames, formatTimestamps, probeVideo } from "../video/ffmpeg";
+import { hasSceneWindow, resolveSceneWindow, sceneWindowCacheKey, SceneWindow } from "../video/sceneWindow";
 import { inspectUrl } from "../video/url";
 import { enqueueIdentification } from "../queues/identify.queue";
 import { GeminiCandidate, rankVerified } from "./ranking.service";
@@ -21,7 +23,28 @@ type JobRecord = {
   sourceUrl: string | null;
   localPath: string | null;
   inputLabel: string | null;
+  startTime: number | null;
+  endTime: number | null;
 };
+
+function normalizeSceneWindow(window?: SceneWindow): SceneWindow | undefined {
+  if (!hasSceneWindow(window)) return undefined;
+  const startTime = window.startTime ?? 0;
+  const endTime = window.endTime ?? startTime + env.MAX_DURATION_SECONDS;
+  if (endTime - startTime > env.MAX_DURATION_SECONDS) {
+    throw new AppError(
+      400,
+      `Scene windows must be ${env.MAX_DURATION_SECONDS} seconds or shorter.`,
+      "VALIDATION_ERROR"
+    );
+  }
+  return { startTime, endTime };
+}
+
+function jobSceneWindow(job: JobRecord): SceneWindow | undefined {
+  if (job.startTime === null && job.endTime === null) return undefined;
+  return { startTime: job.startTime ?? undefined, endTime: job.endTime ?? undefined };
+}
 
 function newShareToken() {
   return crypto.randomBytes(9).toString("base64url");
@@ -206,7 +229,12 @@ async function remember(key: string, result: unknown) {
   });
 }
 
-export async function createFileJob(file: { originalname: string; path: string }, userId?: string) {
+export async function createFileJob(
+  file: { originalname: string; path: string },
+  userId?: string,
+  window?: SceneWindow
+) {
+  const sceneWindow = normalizeSceneWindow(window);
   const job = await prisma.identificationJob.create({
     data: {
       userId,
@@ -215,6 +243,8 @@ export async function createFileJob(file: { originalname: string; path: string }
       progress: 5,
       stage: "Queued",
       inputLabel: file.originalname,
+      startTime: sceneWindow?.startTime,
+      endTime: sceneWindow?.endTime,
       localPath: file.path
     }
   });
@@ -222,7 +252,8 @@ export async function createFileJob(file: { originalname: string; path: string }
   return { jobId: job.id };
 }
 
-export async function createUrlJob(url: string, userId?: string) {
+export async function createUrlJob(url: string, userId?: string, window?: SceneWindow) {
+  const sceneWindow = normalizeSceneWindow(window);
   const inspected = inspectUrl(url);
   if (!inspected) {
     throw new AppError(400, "Paste a YouTube, YouTube Shorts, or Instagram Reel link.", "VALIDATION_ERROR");
@@ -242,7 +273,9 @@ export async function createUrlJob(url: string, userId?: string) {
       progress: 5,
       stage: "Queued",
       inputLabel: inspected.url,
-      sourceUrl: inspected.url
+      sourceUrl: inspected.url,
+      startTime: sceneWindow?.startTime,
+      endTime: sceneWindow?.endTime
     }
   });
   await enqueueIdentification(job.id);
@@ -347,7 +380,8 @@ async function processUrl(job: JobRecord) {
   if (!inspected || inspected.platform !== "youtube" || !inspected.videoId) {
     throw new PermanentError("This link is not a public YouTube video.");
   }
-  const cacheKey = `yt:${inspected.videoId}`;
+  const sceneWindow = jobSceneWindow(job);
+  const cacheKey = `yt:${inspected.videoId}:${sceneWindowCacheKey(sceneWindow)}`;
   const cached = await prisma.lookupCache.findUnique({ where: { key: cacheKey } });
   if (cached) {
     await completeJob(job.id, cached.payload);
@@ -356,7 +390,7 @@ async function processUrl(job: JobRecord) {
   await setJobProgress(job.id, "analyzing", 45, "Analyzing visual frames & metadata");
   let analysis: GeminiIdentification;
   try {
-    analysis = await analyzeYouTube(IDENTIFICATION_PROMPT, inspected.url, inspected.videoId);
+    analysis = await analyzeYouTube(IDENTIFICATION_PROMPT, inspected.url, inspected.videoId, sceneWindow);
   } catch (error) {
     const message = error instanceof Error ? error.message : "YouTube video could not be read";
     if (/permission|private|not found|unavailable|invalid|access/i.test(message)) {
@@ -367,7 +401,14 @@ async function processUrl(job: JobRecord) {
   await setJobProgress(job.id, "verifying", 75, "Verifying cast & scene forensics with TMDB");
   const ranked = await verifyCandidates(analysis, { inputLabel: inspected.url });
   const similar = await verifySimilar(analysis, ranked.map((item) => item.movie.imdbId));
-  const result = buildResult(ranked, analysis, similar, "link", inspected.url);
+  const result = buildResult(
+    ranked,
+    analysis,
+    similar,
+    "link",
+    inspected.url,
+    sceneWindow ? `Scene window ${formatTimestamps([sceneWindow.startTime ?? 0])} to ${formatTimestamps([sceneWindow.endTime ?? 0])}` : undefined
+  );
 
   // Cache verified high-confidence results
   if (result.confidence >= 65) {
@@ -400,13 +441,18 @@ async function processFile(job: JobRecord) {
   const file = await fs.readFile(job.localPath);
   const hash = crypto.createHash("sha256").update(file).digest("hex");
   const probe = await probeVideo(job.localPath);
-  const cacheKey = `file:${hash}`;
+  const sceneWindow = jobSceneWindow(job);
+  const resolvedWindow = sceneWindow ? resolveSceneWindow(sceneWindow, probe.duration) : undefined;
+  if (sceneWindow && !resolvedWindow) {
+    throw new PermanentError("The selected scene window is outside this video.");
+  }
+  const cacheKey = `file:${hash}:${sceneWindowCacheKey(sceneWindow)}`;
   const cached = await prisma.lookupCache.findUnique({ where: { key: cacheKey } });
   if (cached) {
     await completeJob(job.id, cached.payload, job.localPath);
     return;
   }
-  const extracted = await extractFrames(job.localPath, probe.duration);
+  const extracted = await extractFrames(job.localPath, probe.duration, resolvedWindow);
   try {
     await setJobProgress(job.id, "analyzing", 55, "Analyzing scene frames with Gemini");
     const clipPrompt = buildClipPrompt(job.inputLabel);

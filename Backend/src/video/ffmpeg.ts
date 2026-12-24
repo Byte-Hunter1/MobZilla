@@ -3,6 +3,7 @@ import fs from "fs/promises";
 import path from "path";
 import { env, storageRoot } from "../config/env";
 import { PermanentError } from "../lib/errors";
+import { sampleTimes, SceneWindow } from "./sceneWindow";
 
 type Probe = { duration: number; format: string; hasVideo: boolean };
 
@@ -106,23 +107,6 @@ async function probeWithFallback(filePath: string) {
   throw new PermanentError("FFmpeg is not available on this machine.");
 }
 
-function sampleTimes(duration: number) {
-  const maxFrames = env.GEMINI_MAX_FRAMES || 6;
-  let points: number[];
-  if (duration <= 3) {
-    points = [0.35, 0.7];
-  } else if (duration <= 6) {
-    points = [0.2, 0.5, 0.8];
-  } else if (duration <= 15) {
-    points = [0.12, 0.32, 0.52, 0.72, 0.88];
-  } else {
-    points = [0.1, 0.25, 0.42, 0.58, 0.75, 0.9];
-  }
-  const count = Math.min(points.length, maxFrames);
-  const selectedPoints = points.slice(0, count);
-  return selectedPoints.map((point) => Math.max(0, Math.min(duration - 0.1, duration * point)));
-}
-
 async function extractLocal(filePath: string, times: number[], directory: string) {
   const frames: string[] = [];
   for (let index = 0; index < times.length; index++) {
@@ -190,8 +174,9 @@ async function extractDocker(filePath: string, times: number[], directory: strin
   return frames;
 }
 
-export async function extractFrames(filePath: string, duration: number) {
-  const times = sampleTimes(duration);
+export async function extractFrames(filePath: string, duration: number, window?: SceneWindow | null) {
+  const times = sampleTimes(duration, window, env.GEMINI_MAX_FRAMES || 6);
+  if (times.length === 0) throw new PermanentError("The selected scene window is outside this video.");
   const directory = await fs.mkdtemp(path.join(storageRoot, "frames-"));
   const frames = (await commandExists("ffmpeg"))
     ? await extractLocal(filePath, times, directory)
