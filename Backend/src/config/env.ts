@@ -29,7 +29,9 @@ const schema = z.object({
   S3_ACCESS_KEY_ID: z.string().default(""),
   S3_SECRET_ACCESS_KEY: z.string().default(""),
   S3_ENDPOINT: z.string().default(""),
-  S3_PUBLIC_BASE_URL: z.string().default("")
+  S3_PUBLIC_BASE_URL: z.string().default(""),
+  KEEP_ALIVE_URL: z.string().default(""),
+  KEEP_ALIVE_INTERVAL_MS: z.coerce.number().min(60000).default(600000)
 });
 
 export const env = schema.parse(process.env);

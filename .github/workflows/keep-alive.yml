@@ -1,0 +1,24 @@
+name: Render Keep-Alive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    name: Ping Render Backend Health
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping health endpoint
+        env:
+          RENDER_BACKEND_URL: ${{ vars.RENDER_BACKEND_URL || secrets.RENDER_BACKEND_URL }}
+        run: |
+          if [ -z "$RENDER_BACKEND_URL" ]; then
+            echo "RENDER_BACKEND_URL is not set; skipping keep-alive ping."
+            exit 0
+          fi
+
+          TARGET="${RENDER_BACKEND_URL%/}/api/v1/health"
+          echo "Pinging $TARGET"
+          curl --fail --silent --show-error --max-time 30 "$TARGET"
