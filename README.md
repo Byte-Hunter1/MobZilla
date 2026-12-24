@@ -54,7 +54,7 @@ Upload a clip or paste a public YouTube video link, and let MobZilla do the dete
 
 ## 📸 Screenshots
 
-<!-- Add your screenshots inside frontend/public/screenshots or docs/screenshots -->
+<!-- Add your screenshots inside Frontend/public/screenshots or docs/screenshots -->
 
 ### Homepage
 ![MobZilla Homepage](docs/screenshots/Homepage.png)
@@ -144,14 +144,14 @@ docker compose up -d
 ### 3. Configure the Backend
 
 ```bash
-cd backend
+cd Backend
 
 cp .env.example .env
 
 npm install
 ```
 
-Configure your environment variables in `backend/.env`:
+Configure your environment variables in `Backend/.env`:
 
 ```env
 JWT_SECRET=your_secure_jwt_secret
@@ -190,12 +190,12 @@ http://localhost:4000/api/v1/health
 Open another terminal:
 
 ```bash
-cd frontend
+cd Frontend
 
 npm install
 ```
 
-Create `frontend/.env`:
+Create `Frontend/.env`:
 
 ```env
 VITE_API=http://localhost:4000/api/v1
@@ -250,7 +250,7 @@ For complete endpoint details, refer to the backend implementation.
 Run backend checks:
 
 ```bash
-cd backend
+cd Backend
 
 npm run check
 npm run smoke
