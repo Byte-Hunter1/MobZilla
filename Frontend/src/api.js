@@ -84,15 +84,60 @@ async function pollJob(jobId, onStatus) {
   throw new Error("Identification is still running. Check History after you sign in.");
 }
 
-export async function identify(file, onStatus) {
+export function parseTimestampInput(raw) {
+  if (raw === undefined || raw === null) return undefined;
+  const trimmed = String(raw).trim();
+  if (!trimmed) return undefined;
+  if (/^\d+(?:\.\d+)?$/.test(trimmed)) return Number(trimmed);
+  const mmss = trimmed.match(/^(\d+):([0-5]?\d(?:\.\d+)?)$/);
+  if (mmss) return Number(mmss[1]) * 60 + Number(mmss[2]);
+  const hhmmss = trimmed.match(/^(\d+):([0-5]?\d):([0-5]?\d(?:\.\d+)?)$/);
+  if (hhmmss) return Number(hhmmss[1]) * 3600 + Number(hhmmss[2]) * 60 + Number(hhmmss[3]);
+  return Number.NaN;
+}
+
+export function validateSceneWindow(startRaw, endRaw) {
+  const startTime = parseTimestampInput(startRaw);
+  const endTime = parseTimestampInput(endRaw);
+  if (Number.isNaN(startTime)) {
+    return { error: "Start time must be in seconds (e.g. 15) or MM:SS (e.g. 0:15)." };
+  }
+  if (Number.isNaN(endTime)) {
+    return { error: "End time must be in seconds (e.g. 45) or MM:SS (e.g. 0:45)." };
+  }
+  if (endTime !== undefined && endTime <= 0) {
+    return { error: "End time must be greater than 0." };
+  }
+  if (startTime !== undefined && endTime !== undefined && endTime <= startTime) {
+    return { error: "End time must be greater than start time." };
+  }
+  if (startTime === undefined && endTime === undefined) {
+    return { window: undefined };
+  }
+  return {
+    window: {
+      ...(startTime !== undefined ? { startTime } : {}),
+      ...(endTime !== undefined ? { endTime } : {})
+    }
+  };
+}
+
+export async function identify(file, onStatus, sceneWindow) {
   const body = new FormData();
   body.append("file", file);
+  if (sceneWindow?.startTime !== undefined) body.append("startTime", String(sceneWindow.startTime));
+  if (sceneWindow?.endTime !== undefined) body.append("endTime", String(sceneWindow.endTime));
   const created = await request("/identify/upload", { method: "POST", body });
   return pollJob(created.jobId, onStatus);
 }
 
-export async function identifyLink(url, onStatus) {
-  const created = await request("/identify/url", { method: "POST", body: JSON.stringify({ url }) });
+export async function identifyLink(url, onStatus, sceneWindow) {
+  const payload = {
+    url,
+    ...(sceneWindow?.startTime !== undefined ? { startTime: sceneWindow.startTime } : {}),
+    ...(sceneWindow?.endTime !== undefined ? { endTime: sceneWindow.endTime } : {})
+  };
+  const created = await request("/identify/url", { method: "POST", body: JSON.stringify(payload) });
   return pollJob(created.jobId, onStatus);
 }
 

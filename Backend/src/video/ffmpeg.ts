@@ -5,6 +5,7 @@ import { env, storageRoot } from "../config/env";
 import { PermanentError } from "../lib/errors";
 
 type Probe = { duration: number; format: string; hasVideo: boolean };
+export type FrameWindow = { startTime?: number; endTime?: number };
 
 function run(command: string, args: string[]) {
   return new Promise<{ code: number; stdout: string; stderr: string }>((resolve, reject) => {
@@ -106,21 +107,40 @@ async function probeWithFallback(filePath: string) {
   throw new PermanentError("FFmpeg is not available on this machine.");
 }
 
-function sampleTimes(duration: number) {
+export function resolveWindow(duration: number, window?: FrameWindow) {
+  const start = window?.startTime ?? 0;
+  if (start >= duration) {
+    throw new PermanentError(
+      `Start time (${formatTimestamps([start])}) must be earlier than the video duration (${formatTimestamps([duration])}).`
+    );
+  }
+  const end = window?.endTime !== undefined ? Math.min(window.endTime, duration) : duration;
+  if (end <= start) {
+    throw new PermanentError("End time must be greater than start time.");
+  }
+  if (end - start < 0.4) {
+    throw new PermanentError("The selected scene window must be at least 0.4 seconds long.");
+  }
+  return { start, end };
+}
+
+export function sampleTimes(duration: number, window?: FrameWindow) {
+  const { start, end } = resolveWindow(duration, window);
+  const segmentDuration = end - start;
   const maxFrames = env.GEMINI_MAX_FRAMES || 6;
   let points: number[];
-  if (duration <= 3) {
+  if (segmentDuration <= 3) {
     points = [0.35, 0.7];
-  } else if (duration <= 6) {
+  } else if (segmentDuration <= 6) {
     points = [0.2, 0.5, 0.8];
-  } else if (duration <= 15) {
+  } else if (segmentDuration <= 15) {
     points = [0.12, 0.32, 0.52, 0.72, 0.88];
   } else {
     points = [0.1, 0.25, 0.42, 0.58, 0.75, 0.9];
   }
   const count = Math.min(points.length, maxFrames);
   const selectedPoints = points.slice(0, count);
-  return selectedPoints.map((point) => Math.max(0, Math.min(duration - 0.1, duration * point)));
+  return selectedPoints.map((point) => Math.max(start, Math.min(end - 0.1, start + segmentDuration * point)));
 }
 
 async function extractLocal(filePath: string, times: number[], directory: string) {
@@ -190,13 +210,14 @@ async function extractDocker(filePath: string, times: number[], directory: strin
   return frames;
 }
 
-export async function extractFrames(filePath: string, duration: number) {
-  const times = sampleTimes(duration);
+export async function extractFrames(filePath: string, duration: number, window?: FrameWindow) {
+  const resolved = resolveWindow(duration, window);
+  const times = sampleTimes(duration, window);
   const directory = await fs.mkdtemp(path.join(storageRoot, "frames-"));
   const frames = (await commandExists("ffmpeg"))
     ? await extractLocal(filePath, times, directory)
     : await extractDocker(filePath, times, directory);
-  return { frames, directory, timestamps: times };
+  return { frames, directory, timestamps: times, window: resolved };
 }
 
 export function formatTimestamps(times: number[]) {

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { identifyLink } from "../api.js";
+import { identifyLink, validateSceneWindow } from "../api.js";
+import SceneWindowInputs from "./SceneWindowInputs.jsx";
 
 const SAMPLES = [
   { label: "💣 Oppenheimer Trinity", url: "https://www.youtube.com/watch?v=tK0IDmSYYGk" },
@@ -10,6 +11,8 @@ const SAMPLES = [
 
 export default function LinkInput({ onIdentified, onError, onStartScan, scanning }) {
   const [url, setUrl] = useState("");
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -47,12 +50,18 @@ export default function LinkInput({ onIdentified, onError, onStartScan, scanning
       return;
     }
 
+    const parsedWindow = validateSceneWindow(startTime, endTime);
+    if (parsedWindow.error) {
+      setErrorMsg(parsedWindow.error);
+      return;
+    }
+
     setErrorMsg("");
     setLoading(true);
     if (onStartScan) onStartScan();
 
     try {
-      const result = await identifyLink(url.trim());
+      const result = await identifyLink(url.trim(), undefined, parsedWindow.window);
       setLoading(false);
       if (onIdentified) {
         onIdentified(result, { type: "link", url: url.trim(), thumb: getYoutubeThumb(url) });
@@ -117,6 +126,22 @@ export default function LinkInput({ onIdentified, onError, onStartScan, scanning
           )}
         </button>
       </form>
+
+      <SceneWindowInputs
+        idPrefix="link-window"
+        startTime={startTime}
+        endTime={endTime}
+        onStartChange={(val) => {
+          setStartTime(val);
+          if (errorMsg) setErrorMsg("");
+        }}
+        onEndChange={(val) => {
+          setEndTime(val);
+          if (errorMsg) setErrorMsg("");
+        }}
+        disabled={loading || scanning}
+        hint="Optional scene window (seconds or MM:SS)"
+      />
 
       {/* Instant video thumbnail preview if YouTube */}
       {ytThumb && (

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { identify } from "../api.js";
+import { identify, validateSceneWindow } from "../api.js";
 import LinkInput from "./LinkInput.jsx";
 import Result from "./Result.jsx";
+import SceneWindowInputs from "./SceneWindowInputs.jsx";
 
 export default function Upload({ onSave, saved, onRecordHistory, activeResult, onSelectResult }) {
   const [state, setState] = useState("idle"); // idle | scanning | done | error
@@ -9,6 +10,8 @@ export default function Upload({ onSave, saved, onRecordHistory, activeResult, o
   const [error, setError] = useState("");
   const [preview, setPreview] = useState(null);
   const [statusText, setStatusText] = useState("Scanning scenes and matching titles…");
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
   const input = useRef(null);
 
   // Sync with activeResult if passed from parent (e.g., from History or Share URL)
@@ -29,13 +32,24 @@ export default function Upload({ onSave, saved, onRecordHistory, activeResult, o
       setState("error");
       return;
     }
+    const parsedWindow = validateSceneWindow(startTime, endTime);
+    if (parsedWindow.error) {
+      setError(parsedWindow.error);
+      setState("error");
+      if (input.current) input.current.value = "";
+      return;
+    }
     setError("");
     setPreview(URL.createObjectURL(file));
     setState("scanning");
     setStatusText("Analyzing keyframes and scene signatures…");
 
     try {
-      const res = await identify(file, (status) => setStatusText(status.stage || "Scanning scenes and matching titles…"));
+      const res = await identify(
+        file,
+        (status) => setStatusText(status.stage || "Scanning scenes and matching titles…"),
+        parsedWindow.window
+      );
       setData(res);
       setState("done");
 
@@ -108,9 +122,29 @@ export default function Upload({ onSave, saved, onRecordHistory, activeResult, o
           type="file"
           accept="video/*"
           hidden
-          onChange={(e) => runFile(e.target.files[0])}
+          onChange={(e) => {
+            const selected = e.target.files?.[0];
+            e.target.value = "";
+            runFile(selected);
+          }}
         />
       </label>
+
+      <SceneWindowInputs
+        idPrefix="upload-window"
+        startTime={startTime}
+        endTime={endTime}
+        onStartChange={(val) => {
+          setStartTime(val);
+          if (state === "error") setError("");
+        }}
+        onEndChange={(val) => {
+          setEndTime(val);
+          if (state === "error") setError("");
+        }}
+        disabled={state === "scanning"}
+        hint="Optional clip scene window (set before uploading · seconds or MM:SS)"
+      />
 
       {/* 1- Link input section right below upload file */}
       <LinkInput

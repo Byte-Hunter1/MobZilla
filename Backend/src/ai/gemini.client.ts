@@ -280,13 +280,33 @@ async function fetchYouTubeFrames(videoId: string): Promise<Part[]> {
   return parts;
 }
 
-export async function analyzeYouTube(prompt: string, videoUrl: string, videoId?: string) {
+function formatClock(seconds: number) {
+  const total = Math.max(0, Math.round(seconds));
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
+  return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+
+export async function analyzeYouTube(
+  prompt: string,
+  videoUrl: string,
+  videoId?: string,
+  window?: { startTime?: number; endTime?: number }
+) {
   const meta = await fetchYouTubeMetadata(videoUrl);
   const frameParts = videoId ? await fetchYouTubeFrames(videoId) : [];
+
+  const hasWindow = window && (window.startTime !== undefined || window.endTime !== undefined);
+  const windowLabel = hasWindow
+    ? `Target Scene Window: ${window.startTime !== undefined ? formatClock(window.startTime) : "0:00"} to ${
+        window.endTime !== undefined ? formatClock(window.endTime) : "end"
+      }`
+    : "";
 
   const contextNotes = [
     prompt,
     `Source: YouTube Short / Video Clip (${videoUrl})`,
+    windowLabel,
     meta?.title ? `YouTube Clip Title: "${meta.title}"${meta.author ? ` (Channel: ${meta.author})` : ""}` : "",
     meta?.description ? `YouTube Description / Metadata: "${meta.description}"` : "",
     `CRITICAL INSTRUCTIONS FOR YOUTUBE SHORTS & CLIPS:`,

@@ -11,7 +11,14 @@ export function startIdentifyWorker() {
     "identify",
     async (job) => {
       try {
-        await processIdentificationJob(job.data.jobId as string);
+        const { jobId, startTime, endTime } = job.data as {
+          jobId: string;
+          startTime?: number;
+          endTime?: number;
+        };
+        const window =
+          startTime !== undefined || endTime !== undefined ? { startTime, endTime } : undefined;
+        await processIdentificationJob(jobId, window);
       } catch (error) {
         if (error instanceof PermanentError) throw new UnrecoverableError(error.message);
         throw error;

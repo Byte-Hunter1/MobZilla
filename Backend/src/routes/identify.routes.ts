@@ -4,7 +4,7 @@ import { optionalAuth } from "../middleware/auth";
 import { rateLimit } from "../middleware/rateLimit";
 import { uploadVideo } from "../middleware/upload";
 import { validate } from "../middleware/validate";
-import { jobParamSchema, urlSchema } from "../validators/schemas";
+import { jobParamSchema, uploadSchema, urlSchema } from "../validators/schemas";
 import * as identify from "../controllers/identify.controller";
 
 export const identifyRoutes = Router();
@@ -14,6 +14,7 @@ identifyRoutes.post(
   optionalAuth,
   rateLimit("identify", 10, 60 * 60),
   uploadVideo.single("file"),
+  validate(uploadSchema),
   asyncHandler(identify.upload)
 );
 identifyRoutes.post("/url", optionalAuth, rateLimit("identify", 10, 60 * 60), validate(urlSchema), asyncHandler(identify.url));
