@@ -31,6 +31,27 @@ function Card({ m, extra }) {
         {extra}
         <h3>{m.title} {m.year && `(${m.year})`}</h3>
         <p className="sub">{m.overview}</p>
+        {m.mediaType === "tv" && m.episode && (
+          <section className="episode-details" aria-label="Identified episode">
+            <div className="episode-heading">
+              <span className="episode-badge">
+                S{String(m.episode.seasonNumber).padStart(2, "0")} E{String(m.episode.episodeNumber).padStart(2, "0")}
+              </span>
+              <strong>{m.episode.title}</strong>
+            </div>
+            {m.episode.overview && <p className="sub episode-overview">{m.episode.overview}</p>}
+            {m.episode.stillUrl && (
+              <img
+                className="episode-still"
+                src={m.episode.stillUrl}
+                alt={`Still from ${m.episode.title}`}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                onError={(e) => { e.currentTarget.style.display = "none"; }}
+              />
+            )}
+          </section>
+        )}
         <dl>
           <dt>Type</dt><dd>{m.mediaType === "tv" ? "Series" : "Movie"}</dd>
           <dt>Rating</dt><dd>⭐ {m.rating} / 10</dd>

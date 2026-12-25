@@ -13,7 +13,11 @@ export function inspectUrl(raw: string): { platform: Platform; url: string; vide
   if (host === "youtu.be") {
     const videoId = parsed.pathname.split("/").filter(Boolean)[0];
     if (!videoId) return null;
-    return { platform: "youtube", url: `https://www.youtube.com/watch?v=${videoId}`, videoId };
+    const canonical = new URL("https://www.youtube.com/watch");
+    canonical.searchParams.set("v", videoId);
+    const start = parsed.searchParams.get("t") || parsed.searchParams.get("start");
+    if (start) canonical.searchParams.set("t", start);
+    return { platform: "youtube", url: canonical.toString(), videoId };
   }
 
   if (host === "youtube.com" || host === "m.youtube.com") {
