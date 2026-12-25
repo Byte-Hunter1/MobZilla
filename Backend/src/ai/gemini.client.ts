@@ -35,6 +35,8 @@ const responseSchema = {
           year: { type: "STRING" },
           director: { type: "STRING" },
           mediaType: { type: "STRING" },
+          season: { type: "INTEGER" },
+          episode: { type: "INTEGER" },
           imdbId: { type: "STRING" },
           confidence: { type: "NUMBER" },
           explanation: { type: "STRING" }
@@ -83,6 +85,13 @@ function normalizeGemini(raw: unknown) {
     if (text.includes("movie")) return "movie";
     return undefined;
   };
+  const episodeNumbers = (candidate: Record<string, unknown>) => {
+    if (media(candidate.mediaType) !== "series") return {};
+    const { season, episode } = candidate;
+    if (typeof season !== "number" || !Number.isSafeInteger(season) || season < 0 ||
+        typeof episode !== "number" || !Number.isSafeInteger(episode) || episode < 1) return {};
+    return { season, episode };
+  };
   return {
     scene: {
       description: value.scene?.description || "",
@@ -98,6 +107,7 @@ function normalizeGemini(raw: unknown) {
       year: candidate.year ? String(candidate.year) : "",
       director: String(candidate.director || ""),
       mediaType: media(candidate.mediaType),
+      ...episodeNumbers(candidate),
       imdbId: String(candidate.imdbId || ""),
       confidence: normalizeConfidence(candidate.confidence),
       explanation: String(candidate.explanation || "")

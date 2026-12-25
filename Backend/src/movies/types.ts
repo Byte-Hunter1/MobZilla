@@ -1,6 +1,15 @@
+export type EpisodeView = {
+  seasonNumber: number;
+  episodeNumber: number;
+  title: string;
+  overview: string;
+  stillUrl: string | null;
+};
+
 export type MovieView = {
   id: string;
   imdbId: string;
+  tmdbId?: number;
   title: string;
   year: string;
   mediaType: "movie" | "tv";
@@ -11,6 +20,7 @@ export type MovieView = {
   director: string;
   genre: string;
   streaming: string[];
+  episode?: EpisodeView;
   explanation?: string;
   sceneDetective?: {
     description: string;

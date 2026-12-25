@@ -10,6 +10,7 @@
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
     "check": "tsx scripts/check-ranking.ts",
+    "test": "node --import tsx scripts/check-episodes.ts",
     "smoke": "tsx scripts/smoke.ts"
   },
   "dependencies": {
