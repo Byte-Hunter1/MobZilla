@@ -655,6 +655,44 @@ button.ghost:hover:not(:disabled) {
   border: 1px solid var(--line);
 }
 
+.episode-details {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: rgba(19, 13, 51, 0.7);
+}
+
+.episode-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.episode-badge {
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--cyan);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.episode-overview {
+  margin: 10px 0;
+}
+
+.episode-still {
+  display: block;
+  width: min(100%, 420px);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-top: 10px;
+}
+
 .result h3 {
   font-size: clamp(22px, 3.5vw, 32px);
   margin-bottom: 6px;

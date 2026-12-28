@@ -6,6 +6,8 @@ export type GeminiCandidate = {
   year?: string;
   director?: string;
   mediaType?: "movie" | "series";
+  season?: number;
+  episode?: number;
   imdbId?: string;
   confidence: number;
   explanation: string;
@@ -140,6 +142,7 @@ export function rankVerified(
   return items
     .map((item) => ({
       movie: item.movie,
+      candidate: item.candidate,
       confidence: scoreCandidate(item.candidate, item.movie, scene),
       explanation: item.candidate.explanation
     }))

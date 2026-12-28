@@ -7,7 +7,7 @@ import { AppError, PermanentError } from "../lib/errors";
 import { prisma } from "../lib/prisma";
 import { redis } from "../lib/redis";
 import { findByTitle } from "../movies/tmdb.client";
-import { getMovie } from "../movies/movie.service";
+import { getMovie, getTvEpisode } from "../movies/movie.service";
 import { MovieView } from "../movies/types";
 import { extractFrames, formatTimestamps, probeVideo } from "../video/ffmpeg";
 import { inspectUrl } from "../video/url";
@@ -118,7 +118,14 @@ async function verifyCandidates(
     }
   }
 
-  return rankVerified(pairs, analysis.scene);
+  const ranked = rankVerified(pairs, analysis.scene);
+  return Promise.all(ranked.map(async (item) => {
+    const { candidate, movie } = item;
+    if (movie.mediaType !== "tv" || candidate.mediaType !== "series" || candidate.confidence < 80 ||
+        candidate.season === undefined || candidate.episode === undefined) return item;
+    const episode = await getTvEpisode(movie, candidate.season, candidate.episode);
+    return episode ? { ...item, movie: { ...movie, episode } } : item;
+  }));
 }
 
 async function verifySimilar(analysis: GeminiIdentification, exclude: string[]) {
@@ -277,7 +284,7 @@ export async function getShare(token: string) {
 }
 
 export async function searchByDescription(query: string, userId?: string) {
-  const key = `desc:v3:${crypto.createHash("sha256").update(query.toLowerCase()).digest("hex")}`;
+  const key = `desc:v4:${crypto.createHash("sha256").update(query.toLowerCase()).digest("hex")}`;
   const cached = await redis.get(key);
   const result = cached ? JSON.parse(cached) : await buildDescriptionResult(query);
   if (!cached && result?.confidence >= 70) {
@@ -347,7 +354,8 @@ async function processUrl(job: JobRecord) {
   if (!inspected || inspected.platform !== "youtube" || !inspected.videoId) {
     throw new PermanentError("This link is not a public YouTube video.");
   }
-  const cacheKey = `yt:${inspected.videoId}`;
+  // A video can contain several excerpts; start-time URLs must not share episode metadata.
+  const cacheKey = `yt:v2:${crypto.createHash("sha256").update(inspected.url).digest("hex")}`;
   const cached = await prisma.lookupCache.findUnique({ where: { key: cacheKey } });
   if (cached) {
     await completeJob(job.id, cached.payload);
@@ -400,7 +408,7 @@ async function processFile(job: JobRecord) {
   const file = await fs.readFile(job.localPath);
   const hash = crypto.createHash("sha256").update(file).digest("hex");
   const probe = await probeVideo(job.localPath);
-  const cacheKey = `file:${hash}`;
+  const cacheKey = `file:v2:${hash}`;
   const cached = await prisma.lookupCache.findUnique({ where: { key: cacheKey } });
   if (cached) {
     await completeJob(job.id, cached.payload, job.localPath);

@@ -17,6 +17,8 @@ Return ONLY JSON matching this exact structure:
       "year": "four-digit release year",
       "director": "director name if known",
       "mediaType": "movie or series",
+      "season": "optional non-negative season number for a verified series episode",
+      "episode": "optional positive episode number for a verified series episode",
       "imdbId": "IMDb ID starting with tt if known",
       "confidence": 100,
       "explanation": "concise forensic proof referencing visible actors, on-screen title text, costumes, or scene action"
@@ -43,7 +45,11 @@ CRITICAL FORENSIC RULES:
    - If you recognize the scene, actors, or title watermark with certainty, set confidence between 90 and 100.
    - If ambiguous, explain the ambiguity and lower confidence accordingly.
    - Give 1 to 4 candidates ordered from highest certainty to lowest.
-   - Never invent fictional titles.`;
+   - Never invent fictional titles.
+4. TV EPISODES:
+   - For a series candidate, include numeric season and episode together only when the clip, dialogue, or reliable source metadata identifies that exact episode. Season 0 is valid for specials.
+   - State the episode-specific evidence in explanation. If the episode is uncertain, omit both numbers. Never guess numbers from a familiar scene or from the series title.
+   - Never include season or episode for movies.`;
 
 export const DESCRIPTION_PROMPT = `You are an elite cinema detective helping a viewer identify a movie or series from their scene description.
 Return ONLY JSON matching this structure:
@@ -63,6 +69,8 @@ Return ONLY JSON matching this structure:
       "year": "four-digit year",
       "director": "director name if known",
       "mediaType": "movie or series",
+      "season": "optional non-negative season number for a verified series episode",
+      "episode": "optional positive episode number for a verified series episode",
       "imdbId": "",
       "confidence": 90,
       "explanation": "forensic proof showing how the scene description matches this specific movie plot, characters, or climax"
@@ -74,7 +82,8 @@ Return ONLY JSON matching this structure:
 Rules:
 - Order candidates from highest likelihood to lowest.
 - Provide real, released movies or TV series only.
-- confidence is 0 to 100 based on how uniquely the description identifies the film.`;
+- confidence is 0 to 100 based on how uniquely the description identifies the film.
+- For a series, include season and episode together only if the viewer describes clear evidence for that exact episode. Season 0 may identify a special. Explain the evidence; otherwise omit both. Never include them for movies.`;
 
 export type RichMovieInfo = {
   title: string;

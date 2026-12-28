@@ -1,12 +1,24 @@
 import { prisma } from "../lib/prisma";
 import { redis } from "../lib/redis";
 import { AppError } from "../lib/errors";
-import { fetchByImdbId } from "./tmdb.client";
+import { fetchByImdbId, fetchTvEpisode } from "./tmdb.client";
 import { ALL_FEATURED_IDS, FEATURED } from "./featuredIds";
-import { MovieView } from "./types";
+import { EpisodeView, MovieView } from "./types";
 
 const MOVIE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const LIST_TTL_SEC = 6 * 60 * 60;
+
+export async function getTvEpisode(movie: MovieView, season: number, episode: number): Promise<EpisodeView | null> {
+  if (movie.mediaType !== "tv" || !movie.tmdbId ||
+      !Number.isSafeInteger(season) || season < 0 ||
+      !Number.isSafeInteger(episode) || episode < 1) return null;
+  try {
+    return await fetchTvEpisode(movie.tmdbId, season, episode);
+  } catch {
+    // Episode lookup must not discard an otherwise verified series match.
+    return null;
+  }
+}
 
 async function mapPool<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>) {
   const out: R[] = [];
