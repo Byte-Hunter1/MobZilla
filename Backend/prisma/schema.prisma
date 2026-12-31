@@ -27,6 +27,8 @@ model IdentificationJob {
   stage      String   @default("queued")
   inputLabel String?
   sourceUrl  String?
+  startTime  Float?
+  endTime    Float?
   localPath  String?
   storageKey String?
   error      String?

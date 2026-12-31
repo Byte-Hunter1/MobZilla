@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { identifyLink } from "../api.js";
+import SceneWindowFields, { parseSceneWindow } from "./SceneWindowFields.jsx";
 
 const SAMPLES = [
   { label: "💣 Oppenheimer Trinity", url: "https://www.youtube.com/watch?v=tK0IDmSYYGk" },
@@ -12,6 +13,8 @@ export default function LinkInput({ onIdentified, onError, onStartScan, scanning
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
 
   const detectPlatform = (val) => {
     if (!val) return null;
@@ -47,12 +50,18 @@ export default function LinkInput({ onIdentified, onError, onStartScan, scanning
       return;
     }
 
+    const { window: sceneWindow, error: windowError } = parseSceneWindow(startTime, endTime);
+    if (windowError) {
+      setErrorMsg(windowError);
+      return;
+    }
+
     setErrorMsg("");
     setLoading(true);
     if (onStartScan) onStartScan();
 
     try {
-      const result = await identifyLink(url.trim());
+      const result = await identifyLink(url.trim(), sceneWindow);
       setLoading(false);
       if (onIdentified) {
         onIdentified(result, { type: "link", url: url.trim(), thumb: getYoutubeThumb(url) });
@@ -117,6 +126,14 @@ export default function LinkInput({ onIdentified, onError, onStartScan, scanning
           )}
         </button>
       </form>
+
+      <SceneWindowFields
+        startTime={startTime}
+        endTime={endTime}
+        onStartChange={setStartTime}
+        onEndChange={setEndTime}
+        disabled={loading || scanning}
+      />
 
       {/* Instant video thumbnail preview if YouTube */}
       {ytThumb && (

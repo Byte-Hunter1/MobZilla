@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { identify } from "../api.js";
 import LinkInput from "./LinkInput.jsx";
+import SceneWindowFields, { parseSceneWindow } from "./SceneWindowFields.jsx";
 import Result from "./Result.jsx";
 
 export default function Upload({ onSave, saved, onRecordHistory, activeResult, onSelectResult }) {
@@ -9,6 +10,8 @@ export default function Upload({ onSave, saved, onRecordHistory, activeResult, o
   const [error, setError] = useState("");
   const [preview, setPreview] = useState(null);
   const [statusText, setStatusText] = useState("Scanning scenes and matching titles…");
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
   const input = useRef(null);
 
   // Sync with activeResult if passed from parent (e.g., from History or Share URL)
@@ -29,13 +32,23 @@ export default function Upload({ onSave, saved, onRecordHistory, activeResult, o
       setState("error");
       return;
     }
+    const { window: sceneWindow, error: windowError } = parseSceneWindow(startTime, endTime);
+    if (windowError) {
+      setError(windowError);
+      setState("error");
+      return;
+    }
     setError("");
     setPreview(URL.createObjectURL(file));
     setState("scanning");
     setStatusText("Analyzing keyframes and scene signatures…");
 
     try {
-      const res = await identify(file, (status) => setStatusText(status.stage || "Scanning scenes and matching titles…"));
+      const res = await identify(
+        file,
+        (status) => setStatusText(status.stage || "Scanning scenes and matching titles…"),
+        sceneWindow
+      );
       setData(res);
       setState("done");
 
@@ -91,6 +104,14 @@ export default function Upload({ onSave, saved, onRecordHistory, activeResult, o
 
   return (
     <div className="upload-container">
+      <SceneWindowFields
+        startTime={startTime}
+        endTime={endTime}
+        onStartChange={setStartTime}
+        onEndChange={setEndTime}
+        disabled={state === "scanning"}
+      />
+
       {/* File Upload Drop Zone */}
       <label
         className="drop"

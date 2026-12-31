@@ -84,15 +84,20 @@ async function pollJob(jobId, onStatus) {
   throw new Error("Identification is still running. Check History after you sign in.");
 }
 
-export async function identify(file, onStatus) {
+export async function identify(file, onStatus, sceneWindow) {
   const body = new FormData();
   body.append("file", file);
+  if (sceneWindow?.startTime !== undefined) body.append("startTime", String(sceneWindow.startTime));
+  if (sceneWindow?.endTime !== undefined) body.append("endTime", String(sceneWindow.endTime));
   const created = await request("/identify/upload", { method: "POST", body });
   return pollJob(created.jobId, onStatus);
 }
 
-export async function identifyLink(url, onStatus) {
-  const created = await request("/identify/url", { method: "POST", body: JSON.stringify({ url }) });
+export async function identifyLink(url, sceneWindow, onStatus) {
+  const created = await request("/identify/url", {
+    method: "POST",
+    body: JSON.stringify({ url, ...sceneWindow })
+  });
   return pollJob(created.jobId, onStatus);
 }
 
