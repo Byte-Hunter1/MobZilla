@@ -1,6 +1,6 @@
 import { env } from "../config/env";
 import { AppError } from "../lib/errors";
-import { MovieView } from "./types";
+import { EpisodeView, MovieView } from "./types";
 
 const TMDB_BASE = "https://api.themoviedb.org/3";
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500";
@@ -41,6 +41,14 @@ type TmdbDetailsPayload = {
     cast?: { name: string }[];
     crew?: { name: string; job?: string }[];
   };
+};
+
+type TmdbEpisodePayload = {
+  season_number?: number;
+  episode_number?: number;
+  name?: string;
+  overview?: string;
+  still_path?: string | null;
 };
 
 export type FindOptions = {
@@ -123,6 +131,7 @@ function mapTmdbDetails(
   return {
     id: imdbId,
     imdbId,
+    tmdbId: details.id,
     title,
     year,
     mediaType,
@@ -139,6 +148,24 @@ function mapTmdbDetails(
       .filter(Boolean)
       .join(", "),
     streaming: []
+  };
+}
+
+export async function fetchTvEpisode(tmdbId: number, season: number, episode: number): Promise<EpisodeView | null> {
+  if (!Number.isSafeInteger(tmdbId) || tmdbId < 1 ||
+      !Number.isSafeInteger(season) || season < 0 ||
+      !Number.isSafeInteger(episode) || episode < 1) return null;
+
+  const details = await tmdb<TmdbEpisodePayload>(`/tv/${tmdbId}/season/${season}/episode/${episode}`);
+  if (details.season_number !== season || details.episode_number !== episode ||
+      !details.name?.trim()) return null;
+
+  return {
+    seasonNumber: season,
+    episodeNumber: episode,
+    title: details.name.trim(),
+    overview: details.overview || "",
+    stillUrl: details.still_path ? `${TMDB_IMAGE_BASE}${details.still_path}` : null
   };
 }
 

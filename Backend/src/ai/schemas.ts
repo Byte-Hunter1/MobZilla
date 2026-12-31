@@ -15,6 +15,8 @@ export const candidateSchema = z.object({
   year: z.string().optional().default(""),
   director: z.string().optional().default(""),
   mediaType: z.enum(["movie", "series"]).optional(),
+  season: z.number().int().nonnegative().optional(),
+  episode: z.number().int().positive().optional(),
   imdbId: z.string().optional().default(""),
   confidence: z.number().min(0).max(100),
   explanation: z.string().min(1)
